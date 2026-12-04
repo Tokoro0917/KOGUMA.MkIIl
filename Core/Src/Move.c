@@ -1707,6 +1707,55 @@ void Short_Dijkstra_MoveMix(int MAX, int AC) {
 	TurnV_Mix = 0;
 }
 
+/* ---- 支部サーキット(2026-12-04、東日本地区大会。モード2) ----
+ * クラシックの迷路のいちばん外側の区画を右回りに2周する:
+ *   スタート(0,0) → (0,15) → (15,15) → (15,0) → (0,0) → もう1周 → (0,1) のセンサを通ったら止まる。
+ * 迷路は見ない(決まった道)。大回り90(右)を8回と、直線を8本。直線は区画の中心から中心まで:
+ *   1本目はスタート区画の中心から (0,14) の中心まで 28 半区画(走り出しの半区画を含む)、ほかは 26 半区画。
+ *   大回り90は、角の手前の区画の中心から、角の隣の区画の中心まで(Short_Pass_End_Cell の大回りと同じ)。
+ * ターンは合わせてある値(v_turn が 2400 なら G_Turn2400、それ以外は G_Turn2000)をそのまま使い、壁切れも最短走行と同じ。
+ * 直線は v_turn → 最高 MAX → v_turn、加速 AC・減速 2×AC(Short_Dijkstra_Move2000 と同じ)。
+ * 最後の大回り90で (0,1) の中心に来たときにはセンサを通っているので、そこから北へ 270mm で止まる */
+#define CIRCUIT_CORNERS 8
+static void Circuit_Run(float v_turn, int MAX, int AC) {
+	const Turn2000_Param *turn = (v_turn >= 2399.0f) ? &G_Turn2400[T2000_BIG90] : &G_Turn2000[T2000_BIG90];
+	G_Short_Reached = 0;
+	Suction_Start((v_turn >= 2399.0f) ? 70 : 50);	//2400 の最短は 70、2000 は 50
+	HAL_Delay(500);
+	Motor_Setup();
+
+	/* 走り出し(Short_Start と同じ): スタート位置(区画中心の24mm後ろ)から区画の境目までの 90+24mm で 0 → v_turn */
+	const float d = 90 + SHORT_START_X;
+	Motor_trapezoid_PID(0, v_turn, v_turn, PI * v_turn * v_turn / (4 * d) + 1, d);
+	for (int k = 0; k < CIRCUIT_CORNERS; k++) {
+		if (Failsafe_Flag() == 1) {
+			break;
+		}
+		float half = (k == 0) ? 27 : 26;	//1本目は走り出しで半区画進んでいる
+		Motor_trapezoid_Asymmetric_PID(v_turn, MAX, v_turn, AC, 90 * half);
+		if (Failsafe_Flag() == 1) {
+			break;
+		}
+		Turn_Run(turn, v_turn, 1);	//右の大回り90
+	}
+	if (Failsafe_Flag() == 0) {
+		Motor_trapezoid_PID(v_turn, v_turn, 0, 20000, 270);
+		Motor_Stop();
+		Suction_Stop();
+		LED_Goal();
+		G_Short_Reached = 1;
+	}	//フェイルセーフで止まったときは、main の Failsafe_Wait_Reset() で解除する
+}
+
+/* モード2 No.1〜3(main.c)から Maze_Shortest_Run で呼ぶ。MAX・AC は main.c で決める */
+void Circuit_Run2000(int MAX, int AC) {
+	Circuit_Run(2000, MAX, AC);
+}
+
+void Circuit_Run2400(int MAX, int AC) {
+	Circuit_Run(2400, MAX, AC);
+}
+
 /* ダイクストラの経路を、Short_NANAME_MoveTurnV と同じ動きで走る */
 void Short_Dijkstra_MoveTurnV(int MAX, int AC) {
 	TurnV_Use_Dijkstra = 1;

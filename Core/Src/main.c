@@ -283,7 +283,24 @@ int main(void) {
 				Short_WallCut_Pillar = pillar_prev;
 			}
 		} else if (Encorder_mode_out() == 2) {		//サーキ�?�?
-
+			/* 支部サーキット(2026-12-04、東日本地区大会): 外周を右回りに2周して (0,1) を通ったら止まる。迷路は見ない(Move.c の Circuit_Run)。
+			 * 加速は 20000 で決め(上げない)、大回り90 の速さと直線の最高速度を変える。No.0 と No.4〜15 は何もしない */
+			int n = Encorder_number_out();
+			void (*run)(int, int) = NULL;
+			int vmax = 0;
+			if (n == 1) {			//大回り90 2000、直線 4000(まず安全に)
+				run = Circuit_Run2000;
+				vmax = 4000;
+			} else if (n == 2) {	//大回り90 2000、直線 6000
+				run = Circuit_Run2000;
+				vmax = 6000;
+			} else if (n == 3) {	//大回り90 2400(G_Turn2400)、直線 6000
+				run = Circuit_Run2400;
+				vmax = 6000;
+			}
+			if ((run != NULL) && (Sensor_Enter() == 1)) {
+				Maze_Shortest_Run(run, vmax, 20000);
+			}
 		} else if (Encorder_mode_out() == 3) {		//�?バッグ用
 			if (Encorder_number_out() == 1) {		//2m/s
 				if (Sensor_Enter() == 1) {
