@@ -1,4 +1,13 @@
-# ブログの下書き(マイクロマウス Advent Calendar 2026)
+# ブログの下書き
+
+| フォルダ | 記事 |
+|---|---|
+| `docs/blog/`(ここ) | KOGUMA-CHAN.MkⅢ の機体紹介(マイクロマウス Advent Calendar 2026) |
+| `docs/blog/carbon-frame/` | カーボンフレーム発注してみた |
+
+`carbon-frame/` も同じ形(`draft.md`、`hatena.md`、`images/`)。`hatena.md` は `carbon-frame` で `python3 ../tools/to_hatena.py` を実行して作る。載せる手順は下と同じで、タイトルは `カーボンフレーム発注してみた`、画像は 5 枚。
+
+## KOGUMA-CHAN.MkⅢ の機体紹介
 
 - `draft.md`: 本文の下書き。【作者】と書いたところを書き足す。直すのはこのファイル
 - `hatena.md`: `draft.md` を、はてなブログに貼れる形にしたもの。`python3 tools/to_hatena.py` で作り直す(手で直さない)
